@@ -1,13 +1,22 @@
 import frappe
 from frappe import _
 
-CRM_ALLOWED_ROLES = ["System Manager", "Sales Manager", "Sales User"]
+
+def get_allowed_crm_roles():
+	roles = {
+		row.role
+		for row in frappe.get_cached_doc("FCRM Settings").get("allowed_crm_roles", [])
+		if row.role
+	}
+	return roles or {"System Manager", "Sales User"}
 
 
 def get_session_role_flags():
 	roles = set(frappe.get_roles())
 
-	if not roles.intersection(set(CRM_ALLOWED_ROLES)):
+	from crm.api import check_app_permission
+
+	if not check_app_permission():
 		frappe.throw(_("You are not permitted to access CRM resources."), frappe.PermissionError)
 
 	return {
@@ -43,6 +52,7 @@ def get_users():
 
 	crm_users = []
 	system_language = frappe.db.get_single_value("System Settings", "language")
+	allowed_roles = get_allowed_crm_roles()
 
 	for user in users:
 		if frappe.session.user == user.name:
@@ -60,6 +70,8 @@ def get_users():
 			user.role = "Sales User"
 		elif "Guest" in user.roles:
 			user.role = "Guest"
+		if user.role in ("", "Guest"):
+			user.role = next((role for role in user.roles if role in allowed_roles), user.role)
 
 		if frappe.session.user == user.name:
 			user.session_user = True
@@ -67,7 +79,7 @@ def get_users():
 		user.is_telephony_agent = frappe.db.exists("CRM Telephony Agent", {"user": user.name})
 		user.language = user.language or system_language
 
-		if user.role in ("System Manager", "Sales Manager", "Sales User"):
+		if user.name == "Administrator" or not allowed_roles.isdisjoint(user.roles):
 			crm_users.append(user)
 
 	if not session_roles["is_system_manager"]:

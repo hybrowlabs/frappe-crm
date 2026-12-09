@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "defaults_tab",
+  "allowed_crm_roles",
   "restore_defaults",
   "restore_demo_data",
   "enable_forecasting",
@@ -33,6 +34,13 @@
   "dropdown_items"
  ],
  "fields": [
+  {
+   "fieldname": "allowed_crm_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Allowed CRM Roles",
+   "options": "Has Role",
+   "description": "Roles allowed to enter CRM. If empty, System Manager and Sales User are allowed. Document and field permissions still apply."
+  },
   {
    "fieldname": "restore_defaults",
    "fieldtype": "Button",
